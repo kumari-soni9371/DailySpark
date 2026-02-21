@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DailySpark</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body { font-family:'Roboto',sans-serif; margin:0; padding:0; background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80') no-repeat center center fixed; background-size: cover; color:white; }
+.overlay { background:rgba(0,0,0,0.5); min-height:100vh; }
+header { text-align:center; padding:20px 0 5px 0; font-size:2em; font-weight:700; text-shadow: 1px 1px 5px rgba(0,0,0,0.7); }
+.quote { text-align:center; font-size:1.2em; margin-bottom:15px; font-style:italic; color:#ffd700; text-shadow: 1px 1px 4px rgba(0,0,0,0.6); }
+.container { max-width:720px; margin:20px auto; padding:15px; position:relative; }
+ul { list-style:none; padding:0; margin:0; }
+li { background:rgba(255,255,255,0.95); color:#000; margin:12px 0; padding:18px; border-radius:15px; display:flex; justify-content:space-between; align-items:flex-start; box-shadow:0 6px 15px rgba(0,0,0,0.15); transition:0.3s; }
+li:hover { transform: translateY(-3px); box-shadow:0 8px 20px rgba(0,0,0,0.2);}
+.task-info { flex:1; }
+.task-category { font-weight:700; padding:4px 10px; border-radius:12px; margin-left:5px; font-size:0.85em; }
+.routine { background:#4caf50; color:white; }
+.important { background:#f44336; color:white; }
+.personal { background:#2196f3; color:white; }
+.work { background:#ff9800; color:white; }
+.notes { font-size:0.9em; color:#333; margin-top:5px; font-style:italic; }
+.buttons { display:flex; gap:6px; flex-shrink:0; margin-top:5px; }
+.done-btn { background: linear-gradient(135deg,#4caf50,#81c784); color:white; border:none; padding:6px 12px; border-radius:12px; cursor:pointer; transition:0.3s;}
+.done-btn:hover { background: linear-gradient(135deg,#388e3c,#66bb6a); transform:scale(1.05);}
+.delete-btn { background: linear-gradient(135deg,#f44336,#e57373); color:white; border:none; padding:6px 12px; border-radius:12px; cursor:pointer; transition:0.3s;}
+.delete-btn:hover { background: linear-gradient(135deg,#d32f2f,#ef5350); transform:scale(1.05);}
+.done { opacity:0.6; text-decoration:line-through;}
+.fab { position:fixed; bottom:25px; right:25px; width:60px; height:60px; border-radius:50%; background:#00bcd4; color:white; font-size:2em; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 6px 15px rgba(0,0,0,0.2); transition:0.3s; }
+.fab:hover { background:#0097a7; transform:scale(1.1);}
+.modal, .history-modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px); justify-content:center; align-items:flex-end; transition: all 0.3s ease; padding:10px; z-index:1000;}
+.modal.show, .history-modal.show { display:flex; animation:slideUp 0.35s ease forwards; }
+@keyframes slideUp { 0% { transform: translateY(100%); opacity:0; } 100% { transform: translateY(0); opacity:1; } }
+.modal-content, .history-content { background: rgba(255,255,255,0.95); color:black; padding:25px; border-radius:25px 25px 0 0; width:100%; max-width:500px; box-shadow:0 10px 30px rgba(0,0,0,0.3); display:flex; flex-direction:column; gap:12px; max-height:80vh; overflow-y:auto; }
+.modal-content h2, .history-content h2 { text-align:center; color:#00bcd4; margin-bottom:10px; display:flex; justify-content:center; align-items:center; }
+.modal-content h2::before, .history-content h2::before { content: "📝"; margin-right:10px; }
+.modal-content input, .modal-content select, .modal-content textarea { width:100%; margin:5px 0; padding:14px; border-radius:14px; border:1px solid #ccc; font-size:1em; transition:0.3s; }
+.modal-content input:focus, .modal-content select:focus, .modal-content textarea:focus { outline:none; border-color:#00bcd4; box-shadow:0 0 8px rgba(0,188,212,0.6); }
+.modal-content button { width:100%; margin-top:10px; padding:14px; border-radius:18px; border:none; font-weight:500; font-size:1em; cursor:pointer; transition:0.3s; }
+.modal-content button:hover { transform:scale(1.03); }
+.modal-content button:first-of-type { background: linear-gradient(135deg,#00bcd4,#26c6da); color:white; }
+.modal-content button:last-of-type { background: linear-gradient(135deg,#f44336,#ef5350); color:white; }
+.history-btn { position:fixed; bottom:25px; left:25px; padding:12px 18px; background:#ff9800; color:white; border:none; border-radius:12px; cursor:pointer; box-shadow:0 6px 15px rgba(0,0,0,0.2); font-weight:700; }
+.history-btn:hover { background:#f57c00; transform:scale(1.05);}
+</style>
+</head>
+<body>
+<div class="overlay">
+<header>Daily Spark</header>
+<div class="quote">“Push yourself, because no one else is going to do it for you.”</div>
+
+<div class="container">
+  <ul id="taskList"></ul>
+</div>
+
+<!-- FAB for adding task -->
+<div class="fab" onclick="openModal()">+</div>
+
+<!-- History button -->
+<button class="history-btn" onclick="openHistory()">History</button>
+
+<!-- Add Task Modal -->
+<div class="modal" id="taskModal">
+  <div class="modal-content">
+    <h2>Add Task</h2>
+    <input type="text" id="taskName" placeholder="Task Name">
+    <input type="date" id="taskDate">
+    <input type="time" id="taskTime">
+    <select id="taskCategory">
+      <option value="">Category</option>
+      <option value="routine">Routine</option>
+      <option value="important">Important</option>
+      <option value="personal">Personal</option>
+      <option value="work">Work</option>
+    </select>
+    <textarea id="taskNotes" placeholder="Notes"></textarea>
+    <button onclick="addTask()">Add Task</button>
+    <button onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<!-- History Modal -->
+<div class="history-modal" id="historyModal">
+  <div class="history-content">
+    <h2>Task History</h2>
+    <ul id="historyList"></ul>
+    <button onclick="closeHistory()">Close</button>
+  </div>
+</div>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem('tasks'))||[];
+renderTasks(); // Show all tasks by default
+
+function openModal(){ document.getElementById('taskModal').classList.add('show'); }
+function closeModal(){ document.getElementById('taskModal').classList.remove('show'); }
+
+function addTask(){
+  let t=document.getElementById('taskName').value.trim();
+  let d=document.getElementById('taskDate').value;
+  let ti=document.getElementById('taskTime').value;
+  let c=document.getElementById('taskCategory').value;
+  let n=document.getElementById('taskNotes').value.trim();
+  if(!t||!d||!c){ alert("Task Name, Date and Category are mandatory"); return; }
+
+  let day = new Date(d).toLocaleDateString('en-US', { weekday: 'long' });
+
+  let newTask={taskName:t,date:d,time:ti,category:c,notes:n,done:false,notified:false,day:day,history:[]};
+  tasks.push(newTask); localStorage.setItem('tasks',JSON.stringify(tasks));
+  renderTasks(); closeModal();
+
+  document.getElementById('taskName').value='';
+  document.getElementById('taskDate').value='';
+  document.getElementById('taskTime').value='';
+  document.getElementById('taskCategory').value='';
+  document.getElementById('taskNotes').value='';
+}
+
+// Render current tasks
+function renderTasks(){
+  let list=document.getElementById('taskList'); list.innerHTML='';
+  tasks.forEach((t,i)=>{
+    let li=document.createElement('li');
+    if(t.done) li.classList.add('done');
+
+    let info=document.createElement('div'); info.className='task-info';
+    info.innerHTML=`<strong>${t.taskName||'(No Name)'}</strong> <span>(${t.day})</span>`;
+    if(t.category) info.innerHTML+=` <span class="task-category ${t.category}">${t.category}</span>`;
+    if(t.date||t.time) info.innerHTML+=`<br>${t.date||''} ${t.time||''}`;
+    if(t.notes) info.innerHTML+=`<div class="notes">${t.notes}</div>`;
+    if(t.history && t.history.length>0){
+      info.innerHTML+=`<div class="notes">Completed on: ${t.history.join(', ')}</div>`;
+    }
+
+    let buttons=document.createElement('div'); buttons.className='buttons';
+    let doneBtn=document.createElement('button'); doneBtn.className='done-btn';
+    doneBtn.textContent=t.done?'Undone':'Done';
+    doneBtn.onclick=()=>{
+      tasks[i].done=!tasks[i].done;
+      if(tasks[i].done){ 
+        let nowDay = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+        tasks[i].history.push(nowDay);
+      }
+      localStorage.setItem('tasks',JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    let delBtn=document.createElement('button'); delBtn.className='delete-btn';
+    delBtn.textContent='Delete';
+    delBtn.onclick=()=>{
+      tasks.splice(i,1); localStorage.setItem('tasks',JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    buttons.appendChild(doneBtn); buttons.appendChild(delBtn);
+    li.appendChild(info); li.appendChild(buttons); list.appendChild(li);
+  });
+}
+
+// History modal
+function openHistory(){
+  let list = document.getElementById('historyList');
+  list.innerHTML='';
+  tasks.forEach(t=>{
+    let li = document.createElement('li');
+    li.innerHTML=`<strong>${t.taskName}</strong> (${t.day}) - ${t.date} ${t.time||''} 
+    <br><span class="task-category ${t.category}">${t.category}</span>
+    ${t.notes?'<div class="notes">'+t.notes+'</div>':''}
+    ${t.history && t.history.length>0?'<div class="notes">Completed on: '+t.history.join(', ')+'</div>':''}`;
+    list.appendChild(li);
+  });
+  document.getElementById('historyModal').classList.add('show');
+}
+function closeHistory(){ document.getElementById('historyModal').classList.remove('show'); }
+
+// Reminder Notifications
+setInterval(()=>{
+  let now=new Date(); let nowStr=now.toISOString().slice(0,16);
+  tasks.forEach((t,i)=>{
+    let taskDateTime=(t.date||'')+'T'+(t.time||'');
+    if(taskDateTime===nowStr && !t.notified){
+      if(Notification.permission==="granted"){
+        new Notification("Task Reminder",{body:`${t.taskName||'Unnamed Task'} (${t.category||'No Category'})`});
+      }
+      t.notified=true; localStorage.setItem('tasks',JSON.stringify(tasks));
+    }
+  });
+},60000);
+
+if(Notification.permission!=="granted") Notification.requestPermission();
+</script>
+</body>
+</html>
